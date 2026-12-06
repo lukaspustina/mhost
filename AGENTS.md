@@ -19,7 +19,7 @@ and a receipt alone. Four verbs keep a work block inside that gate.
 4. **Record the independent review.** After a reviewer with no model of the change has read the
    range, append the result with `harness record review ...`; finishing needs a review with no blockers.
 
-A feature's documents live in `specs/features/<name>/`: `intent.md` (optional), `spec.md`, `plan.p<N>.md` (one per phase), and
+A feature's documents live in `specs/features/<name>/`: `intent.md` (or `bug.md`), required and approved before the spec, `spec.md`, `plan.p<N>.md` (one per phase), and
 what its work leaves, `report.md` and `review.md`.
 
 A branch carries one feature with all its phases, and `harness next` reports `complete` only
