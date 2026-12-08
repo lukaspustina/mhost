@@ -10,6 +10,7 @@ fn plan_lists_both_paths_of_a_rename() {
     fixture.commit_all("add specs/a.md");
     let base = fixture.head();
 
+    std::fs::create_dir_all(fixture.root.join("src")).expect("create src dir");
     fixture.git(&["mv", "specs/a.md", "src/a.rs"]);
     fixture.commit_all("rename specs/a.md to src/a.rs");
 
