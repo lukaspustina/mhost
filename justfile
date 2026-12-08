@@ -145,7 +145,7 @@ fuzz fuzz_time="600":
 
 # Quick harness checks against the given base revision.
 harness-quick base:
-    scripts/harness-quick.sh {{base}}
+    scripts/harness-quick.sh {{quote(base)}}
 
 # Debian package.
 deb:

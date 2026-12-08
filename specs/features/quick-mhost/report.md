@@ -70,3 +70,63 @@ exit 2
 ```
 
 `cargo test --lib harness_quick_tests`: 32 passed, 0 failed.
+
+## Phase 2 — Narrow targets: lint, website_tests, Markdown readers
+
+### Criteria
+
+| id | criterion | status | test file |
+|----|-----------|--------|-----------|
+| C1 | R6: `tests/cli_output_tests.rs`, `tests/lit/*`, `examples/*` select `just lint` | green | src/harness_quick_tests/c28.rs |
+| C2 | R8: `website/*`, and a non-Markdown path unclassified by 3-7 named literally (`grep -F`) in a file under `src/website_tests/`, select `cargo test --lib --all-features website_tests` | green | src/harness_quick_tests/c29.rs |
+| C3 | R9: Markdown outside `website/`, `specs/`, `.adlc/` selects full when its path or parent dir appears in a `.rs` under `src/`/`tests/`, or another tracked non-binary file outside `specs/`/`.adlc/` (itself excluded) names its path; else none; root Markdown skips the parent-dir test | green | src/harness_quick_tests/c30.rs |
+| C4 | R17: recipe passes `scripts/harness-quick.sh {{quote(base)}}`; a base with spaces/metacharacters arrives as one argument, never evaluated | green | src/harness_quick_tests/c31.rs |
+| C5 | R18: `src/harness_quick_tests` compiles only when `build.rs` finds `just` on `PATH` (cfg beside `mhost_repo`, rerun on `PATH` change) | green | src/harness_quick_tests/c32.rs |
+| C6 | S: `examples/x.rs` -> `--plan` prints `examples/x.rs -> lint`, `selected: lint` | green | src/harness_quick_tests/c33.rs |
+| C7 | S: `tests/lit/a.output`, stub `lint` exits 1 -> first line `harness-quick: refused: lint`, exit 1 | green | src/harness_quick_tests/c34.rs |
+| C8 | S: `website/docs/about.md` -> `website/docs/about.md -> website_tests` | green | src/harness_quick_tests/c35.rs |
+| C9 | S: `.gitignore` named by a file under `src/website_tests/` -> `.gitignore -> website_tests` | green | src/harness_quick_tests/c36.rs |
+| C10 | S: `LICENSE` named by no `src/website_tests/` file -> `LICENSE -> full` | already_implemented | src/harness_quick_tests/c37.rs |
+| C11 | S: `docs/a.md` named nowhere -> `nothing selected`, exit 0 | green | src/harness_quick_tests/c38.rs |
+| C12 | S: `docs/a.md` named by tracked `CLAUDE.md` -> `docs/a.md -> full` | already_implemented | src/harness_quick_tests/c39.rs |
+| C13 | S: `docs/a.md` named only under `specs/` -> `docs/a.md -> none` | green | src/harness_quick_tests/c40.rs |
+| C14 | S: deleted `docs/a.md` named by tracked `CLAUDE.md` -> `docs/a.md -> full` | already_implemented | src/harness_quick_tests/c41.rs |
+| C15 | S: root `README.md`, `src/x.rs` naming only `NOTES.md` -> `README.md -> none` | green | src/harness_quick_tests/c42.rs |
+| C16 | S: `examples/README.md` -> `examples/README.md -> lint` | green | src/harness_quick_tests/c43.rs |
+| C17 | S: `docs/a.md` mentioned only inside itself -> `docs/a.md -> none` | green | src/harness_quick_tests/c44.rs |
+| C18 | S: `docs/a.md` and a `.rs` under `src/` naming `docs` -> `docs/a.md -> full` | already_implemented | src/harness_quick_tests/c45.rs |
+| C19 | S: `examples/x.rs` and `website/README.md` with stubs -> lint runs before website_tests, each once | green | src/harness_quick_tests/c46.rs |
+
+### Test corrections
+
+c01 and c27 asserted the bare `{{base}}` recipe line; requirement 17 (a reader amendment of phase 1)
+quotes it, so both now expect `{{quote(base)}}` (b081a76, `Harness-Test-Change`).
+
+### Runs
+
+| group | coder runs | green by | tokens | seconds |
+|-------|------------|----------|--------|---------|
+| G1 (C4) | 1 | sonnet | 18614 | 8 |
+| G2 (C5) | 1 | sonnet | 21539 | 16 |
+| G3 (C1-C3, C6-C9, C11, C13, C15-C17, C19) | 1 | sonnet | 24295 | 26 |
+
+`cargo test --lib --all-features -- harness_quick_tests`: 51 passed, 0 failed.
+
+### Reader
+
+none: review reads this range
+
+### Behavioural verification
+
+```
+$ touch examples/zz-verify.rs website/zz-verify.txt zz-verify-notes.md
+$ scripts/harness-quick.sh --plan HEAD | grep -E 'zz-verify|selected'
+examples/zz-verify.rs -> lint
+website/zz-verify.txt -> website_tests
+zz-verify-notes.md -> none
+selected: full            # build.rs, justfile, scripts/, src/lib.rs are in the delta
+$ just harness-quick 'no such $(touch pwned)'
+scripts/harness-quick.sh 'no such $(touch pwned)'
+harness-quick: could not check: base no such $(touch pwned) does not resolve
+exit=2; no pwned file created
+```

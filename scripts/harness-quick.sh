@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs the checks a change needs instead of the whole contract: maps the delta from <base> to the working tree
 # to a selection. A global input, a source path or an unknown path selects the full contract (just adlc-verify);
-# specs, .adlc and fuzz paths select nothing.
+# specs, .adlc and fuzz paths select nothing. CLI output tests, lit tests and examples select just lint; website
+# paths and paths a website test names select cargo test website_tests; a Markdown file selects the full contract
+# when a Rust file under src or tests names it or its parent directory, or any other tracked file names it, else none.
 # Usage: scripts/harness-quick.sh [--plan] <base>
 # --plan prints one "<path> -> <target>" line per delta path, then "selected: <selection>", and runs no check.
 # Exit codes: 0 green, 1 refused (first stdout line "harness-quick: refused: <check>", the check's output follows),
@@ -36,35 +38,67 @@ git -c core.quotepath=off ls-files --others --exclude-standard -z > "$tmp/untrac
 [ -z "$(cat "$tmp/tracked" "$tmp/untracked" | tr -cd '\n' | tr '\n' x)" ] || could_not "a delta path holds a newline"
 cat "$tmp/tracked" "$tmp/untracked" | tr '\0' '\n' | LC_ALL=C sort -u > "$tmp/delta"
 
-# Prints the target of one path: the first matching rule wins. Phase 2 adds lint and website_tests and a step
-# after the case for the rules that read file content; the rule 10 arm stays last.
+# Succeeds when a tracked file matching a pathspec holds the fixed string; fails with status 1 when none does and
+# ends the calling subshell with status 2 on a git error. Prints nothing.
+named() {
+  pattern=$1
+  shift
+  rc=0
+  git grep -q -I -F -e "$pattern" -- "$@" || rc=$?
+  case $rc in
+    0) return 0 ;;
+    1) return 1 ;;
+    *) exit 2 ;;
+  esac
+}
+
+# Prints the target of a Markdown file: full when a Rust file under src or tests names it or its parent directory,
+# or any other tracked file outside specs and .adlc names it; none otherwise. A root file skips the parent test.
+markdown_target() {
+  p=$1
+  if named "$p" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
+  if [ "${p#*/}" != "$p" ] && named "${p%/*}" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
+  if named "$p" . ':(exclude)specs' ':(exclude).adlc' ":(exclude,literal)$p"; then echo full; return 0; fi
+  echo none
+}
+
+# Prints the target of one path: the first matching rule wins. Global inputs and src select full; specs, .adlc and
+# fuzz select none; CLI output tests, lit tests and examples select lint; website selects website_tests; a Markdown
+# file goes through markdown_target; any other path selects website_tests when a file under src/website_tests names
+# it and full otherwise.
 classify() {
   case $1 in
     justfile | Cargo.toml | Cargo.lock | build.rs | rust-toolchain.toml | .rustfmt.toml | deny.toml | adlc.toml | harness.toml \
       | .cargo/* | scripts/* | hooks/* | .github/workflows/* | .gitea/workflows/*) echo full ;;
     src/*) echo full ;;
     specs/* | .adlc/*) echo none ;;
-    # Phase 2, rule 6: tests/cli_output_tests.rs | tests/lit/* | examples/* -> lint
+    tests/cli_output_tests.rs | tests/lit/* | examples/*) echo lint ;;
     fuzz/*) echo none ;;
-    # Phase 2, rules 8 and 9: website_tests and the Markdown reader scan
-    *) echo full ;;
+    website/*) echo website_tests ;;
+    *.md) markdown_target "$1" ;;
+    *) if named "$1" src/website_tests; then echo website_tests; else echo full; fi ;;
   esac
 }
 
-full=0
+full=0 lint=0 website=0
 : > "$tmp/plan"
 while IFS= read -r path || [ -n "$path" ]; do
   [ -n "$path" ] || continue
-  target=$(classify "$path")
+  target=$(classify "$path") || could_not "git grep failed for $path"
   printf '%s -> %s\n' "$path" "$target" >> "$tmp/plan"
   case $target in
     full) full=1 ;;
+    lint) lint=1 ;;
+    website_tests) website=1 ;;
   esac
 done < "$tmp/delta"
 
 selected=
 if [ "$full" -eq 1 ]; then
   selected=full
+else
+  if [ "$lint" -eq 1 ]; then selected=lint; fi
+  if [ "$website" -eq 1 ]; then selected="${selected:+$selected }website_tests"; fi
 fi
 [ -n "$selected" ] || selected=none
 
@@ -101,3 +135,14 @@ if [ "$selected" = full ]; then
   cat "$tmp/log"
   exit 0
 fi
+
+if [ "$lint" -eq 1 ]; then
+  command -v just > /dev/null 2>&1 || could_not "just is missing"
+  check lint just lint
+fi
+if [ "$website" -eq 1 ]; then
+  command -v cargo > /dev/null 2>&1 || could_not "cargo is missing"
+  check website_tests cargo test --lib --all-features website_tests
+fi
+cat "$tmp/log"
+exit 0
