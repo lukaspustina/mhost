@@ -1,6 +1,6 @@
 # Spec: harness-quick recipe for mhost
 
-Status: Draft
+Status: Ready for Implementation
 Created: 2026-12-08
 
 ## Goal
@@ -157,30 +157,31 @@ GIVEN changes to `examples/x.rs` and `website/README.md` WHEN harness-quick runs
 
 ## Decision log
 
-- Script `scripts/harness-quick.sh` behind a one-line recipe over an inline recipe body: matches pdt and site-radiant and keeps the pinned justfile simple (agent default, pending confirmation)
-- `fuzz/` selects no target over the full contract: the contract never builds the fuzz crate (agent default, pending confirmation)
-- Doc tests run on every `src/` change, through the full contract, over skipping them when no doc comment changed: a code change can break an unchanged doc example (agent default, pending confirmation)
-- The Markdown reader scan is recomputed per run over a cache: a grep over a small tree (agent default, pending confirmation)
-- Any `website/` path selects all of `website_tests` over a per-module filter: the tests build paths with joins a literal scan can miss, and the walker covers all of `website/` (agent default, pending confirmation)
-- A Markdown reader hit selects the full contract over a module filter: no test outside `website_tests` reads Markdown today, so the case is rare and the module mapping is not worth its code (agent default, pending confirmation)
-- Files under `specs/` and `.adlc/` do not count as naming a Markdown path over counting them: specs name many paths and would turn every docs change into the full contract (agent default, pending confirmation)
-- `tests/lit/**` and `examples/**` select `just lint` over nothing: clippy covers examples, and the lint is the narrowest contract check (agent default, pending confirmation)
-- Tests run the script in a throwaway git repository with stub `adlc-verify` and `lint` recipes over invoking cargo: keeps the tests fast and network-free (agent default, pending confirmation)
-- Dry run, script cwd: changes to the repository root first over running from the caller's cwd (agent default, pending confirmation)
-- Dry run, git edges: any non-zero git exit is exit 2, `<base>` compared directly over a merge-base diff (agent default, pending confirmation)
-- Dry run, path quoting: `core.quotepath=off` and `LC_ALL=C` sort over raw quoted paths (agent default, pending confirmation)
-- Dry run, globals: root-relative exact paths only over basename matches, so `fuzz/Cargo.toml` selects none (agent default, pending confirmation)
-- Dry run, overlaps: first matching rule in order 3-10 wins, so `examples/README.md` selects lint (agent default, pending confirmation)
-- Dry run, literal match: fixed-string substring over a word-boundary match, loose matches accepted as conservative (agent default, pending confirmation)
-- Dry run, deleted Markdown: namers scanned in the working tree, the file itself excluded, binary files skipped (agent default, pending confirmation)
-- Dry run, root Markdown: skips the parent-directory test over matching `.` everywhere (agent default, pending confirmation)
-- Dry run, empty delta and `--plan` format: `nothing selected` exit 0, `selected: none`, targets space-separated in run order (agent default, pending confirmation)
-- Dry run, refusal: label `website_tests` for the filtered run, stderr merged into stdout, any non-zero check exit is exit 1 (agent default, pending confirmation)
-- Dry run, arguments: only `--plan <base>` over accepting either order (agent default, pending confirmation)
-- Dry run, tools: no GNU-only flags, `just` only to run checks (agent default, pending confirmation)
-- BLOCKER specs/features/quick-mhost/spec.md:84 "Requirement 12 requires the line `harness-quick: nothing selected` for every delta that selects no target, the empty delta included. The Phase 1 scenario at specs/features/quick-mhost/spec.md:125 allows `--plan` on that same delta to print only `selected: none`, so no script can satisfy both.": fixed by limiting requirement 12 to runs without `--plan` (agent default, pending confirmation)
-- Reading, citations: walker cited as `repo.rs:121-143`, workflow reads narrowed to website.yml, ci.yml, release.yml (agent default, pending confirmation)
-- Non-goal lines name no defect (agent default, pending confirmation)
+- Script `scripts/harness-quick.sh` behind a one-line recipe over an inline recipe body: matches pdt and site-radiant and keeps the pinned justfile simple (agent default, confirmed by operator, 2026-12-08)
+- `fuzz/` selects no target over the full contract: the contract never builds the fuzz crate (agent default, confirmed by operator, 2026-12-08)
+- Doc tests run on every `src/` change, through the full contract, over skipping them when no doc comment changed: a code change can break an unchanged doc example (agent default, confirmed by operator, 2026-12-08)
+- The Markdown reader scan is recomputed per run over a cache: a grep over a small tree (agent default, confirmed by operator, 2026-12-08)
+- Any `website/` path selects all of `website_tests` over a per-module filter: the tests build paths with joins a literal scan can miss, and the walker covers all of `website/` (agent default, confirmed by operator, 2026-12-08)
+- A Markdown reader hit selects the full contract over a module filter: no test outside `website_tests` reads Markdown today, so the case is rare and the module mapping is not worth its code (agent default, confirmed by operator, 2026-12-08)
+- Files under `specs/` and `.adlc/` do not count as naming a Markdown path over counting them: specs name many paths and would turn every docs change into the full contract (agent default, confirmed by operator, 2026-12-08)
+- `tests/lit/**` and `examples/**` select `just lint` over nothing: clippy covers examples, and the lint is the narrowest contract check (agent default, confirmed by operator, 2026-12-08)
+- Tests run the script in a throwaway git repository with stub `adlc-verify` and `lint` recipes over invoking cargo: keeps the tests fast and network-free (agent default, confirmed by operator, 2026-12-08)
+- Dry run, script cwd: changes to the repository root first over running from the caller's cwd (agent default, confirmed by operator, 2026-12-08)
+- Dry run, git edges: any non-zero git exit is exit 2, `<base>` compared directly over a merge-base diff (agent default, confirmed by operator, 2026-12-08)
+- Dry run, path quoting: `core.quotepath=off` and `LC_ALL=C` sort over raw quoted paths (agent default, confirmed by operator, 2026-12-08)
+- Dry run, globals: root-relative exact paths only over basename matches, so `fuzz/Cargo.toml` selects none (agent default, confirmed by operator, 2026-12-08)
+- Dry run, overlaps: first matching rule in order 3-10 wins, so `examples/README.md` selects lint (agent default, confirmed by operator, 2026-12-08)
+- Dry run, literal match: fixed-string substring over a word-boundary match, loose matches accepted as conservative (agent default, confirmed by operator, 2026-12-08)
+- Dry run, deleted Markdown: namers scanned in the working tree, the file itself excluded, binary files skipped (agent default, confirmed by operator, 2026-12-08)
+- Dry run, root Markdown: skips the parent-directory test over matching `.` everywhere (agent default, confirmed by operator, 2026-12-08)
+- Dry run, empty delta and `--plan` format: `nothing selected` exit 0, `selected: none`, targets space-separated in run order (agent default, confirmed by operator, 2026-12-08)
+- Dry run, refusal: label `website_tests` for the filtered run, stderr merged into stdout, any non-zero check exit is exit 1 (agent default, confirmed by operator, 2026-12-08)
+- Dry run, arguments: only `--plan <base>` over accepting either order (agent default, confirmed by operator, 2026-12-08)
+- Dry run, tools: no GNU-only flags, `just` only to run checks (agent default, confirmed by operator, 2026-12-08)
+- BLOCKER specs/features/quick-mhost/spec.md:84 "Requirement 12 requires the line `harness-quick: nothing selected` for every delta that selects no target, the empty delta included. The Phase 1 scenario at specs/features/quick-mhost/spec.md:125 allows `--plan` on that same delta to print only `selected: none`, so no script can satisfy both.": fixed by limiting requirement 12 to runs without `--plan` (agent default, confirmed by operator, 2026-12-08)
+- Reading, citations: walker cited as `repo.rs:121-143`, workflow reads narrowed to website.yml, ci.yml, release.yml (agent default, confirmed by operator, 2026-12-08)
+- Non-goal lines name no defect (agent default, confirmed by operator, 2026-12-08)
+- Approved through grant quick-mhost/grant-2: "approve and confirm all" (operator via speed, 2026-12-08) to "approve specs/features/quick-mhost/spec.md as Ready for Implementation, or revise it"
 
 ## Open decisions
 
