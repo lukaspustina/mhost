@@ -98,6 +98,12 @@ delta it cannot compute exits 2.
 16. The script uses only POSIX shell tools, bash and git, with no GNU-only flags (no `grep -P`), and
     invokes `just` only to run checks; all its output is English and its selection depends only on
     the delta and the tree.
+17. The recipe passes `base` quoted, `scripts/harness-quick.sh {{quote(base)}}`: a `<base>` holding a
+    space or shell metacharacters reaches the script as one argument and is never evaluated by the
+    shell. This refines the recipe line of 1.
+18. `src/harness_quick_tests` compiles only when `build.rs` finds `just` on `PATH` (a cfg beside
+    `mhost_repo`, rerun when `PATH` changes), so `cargo test --lib` stays green where `just` is
+    missing, such as the GitHub CI runners, whose workflows stay unchanged.
 
 ## Phases
 
@@ -133,7 +139,7 @@ GIVEN the root justfile of this repository WHEN it is read THEN it has a `harnes
 ## Phase 2 — Narrow targets: lint, website_tests, Markdown readers
 
 **Depends on:** Phase 1
-**Requirements:** 6, 8, 9
+**Requirements:** 6, 8, 9, 17, 18
 
 Adds the narrow targets: lint for not-test paths, the filtered `website_tests` run for `website/`
 and data files those tests read, and the Markdown reader scan with its named-elsewhere fallback.
@@ -181,6 +187,8 @@ GIVEN changes to `examples/x.rs` and `website/README.md` WHEN harness-quick runs
 - BLOCKER specs/features/quick-mhost/spec.md:84 "Requirement 12 requires the line `harness-quick: nothing selected` for every delta that selects no target, the empty delta included. The Phase 1 scenario at specs/features/quick-mhost/spec.md:125 allows `--plan` on that same delta to print only `selected: none`, so no script can satisfy both.": fixed by limiting requirement 12 to runs without `--plan` (agent default, confirmed by operator, 2026-12-08)
 - Reading, citations: walker cited as `repo.rs:121-143`, workflow reads narrowed to website.yml, ci.yml, release.yml (agent default, confirmed by operator, 2026-12-08)
 - Non-goal lines name no defect (agent default, confirmed by operator, 2026-12-08)
+- Reader amendment, recipe quoting: `{{quote(base)}}` over the bare `{{base}}`, so a base with a space or `$(...)` is one literal argument; requirement 17, built in Phase 2 with c01 and c27 updated (agent default, pending confirmation)
+- Reader amendment, CI without `just`: the harness-quick tests compile only where `build.rs` finds `just` over installing `just` in CI, which the non-goals keep unchanged; requirement 18, built in Phase 2 (agent default, pending confirmation)
 - Approved through grant quick-mhost/grant-2: "approve and confirm all" (operator via speed, 2026-12-08) to "approve specs/features/quick-mhost/spec.md as Ready for Implementation, or revise it"
 
 ## Open decisions
