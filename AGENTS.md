@@ -8,7 +8,8 @@ and a receipt alone. Four verbs keep a work block inside that gate.
 
 1. **Verify before you push.** `harness verify` runs the contract (the `adlc-verify` recipe) and
    writes the receipt the gate reads. A push without a receipt for the current tree is refused unless
-   finish extended the receipt to it through `harness-quick`.
+   finish extended the receipt to it through `harness-quick`, or `harness verify --quick` did. With no receipt at all, a push of a
+   non-code branch (only Markdown and block files since its merge base) is accepted on a merge-base extension.
 2. **Commit failing tests first.** Record the tests of a work block while they still fail, with the
    trailer `ADLC-Baseline: <sha of the previous HEAD>`. From that commit on they are protected.
 3. **Explain a deleted or changed test.** A protected test that is removed, renamed or weakened
