@@ -17,8 +17,8 @@ fn recipe_exists_and_script_runs_checks_from_repository_root() {
     );
     let body: Vec<&str> = lines.take_while(|l| l.starts_with("    ")).collect();
     assert!(
-        body.contains(&"    scripts/harness-quick.sh {{base}}"),
-        "recipe harness-quick must run `scripts/harness-quick.sh {{{{base}}}}`, body: {body:?}"
+        body.contains(&"    scripts/harness-quick.sh {{quote(base)}}"),
+        "recipe harness-quick must run `scripts/harness-quick.sh {{{{quote(base)}}}}`, body: {body:?}"
     );
 
     // Half 2: from a subdirectory the stub still sees the repository root as the invocation directory.

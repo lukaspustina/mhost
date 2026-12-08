@@ -54,8 +54,8 @@ fn justfile_has_harness_quick_recipe_and_gate_lines_are_unchanged() {
     assert!(
         quick[1..]
             .iter()
-            .any(|l| l.trim() == "scripts/harness-quick.sh {{base}}"),
-        "harness-quick must run `scripts/harness-quick.sh {{{{base}}}}`, body: {:?}",
+            .any(|l| l.trim() == "scripts/harness-quick.sh {{quote(base)}}"),
+        "harness-quick must run `scripts/harness-quick.sh {{{{quote(base)}}}}`, body: {:?}",
         &quick[1..]
     );
 }
