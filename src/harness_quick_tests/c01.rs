@@ -23,6 +23,10 @@ fn recipe_exists_and_script_runs_checks_from_repository_root() {
 
     // Half 2: from a subdirectory the stub still sees the repository root as the invocation directory.
     let fixture = Fixture::new(&["@echo {{invocation_directory()}} > invoked-from"]);
+    // A tracked, modified src/ file makes the delta non-empty, so the full contract is selected.
+    fixture.write("src/lib.rs", "// one\n");
+    fixture.commit_all("add src");
+    fixture.write("src/lib.rs", "// two\n");
     let run = fixture.script_in("deep/sub", &["HEAD"]);
     assert_eq!(run.code, Some(0), "script failed, stderr: {}", run.stderr);
     assert!(
