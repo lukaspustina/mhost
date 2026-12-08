@@ -87,6 +87,8 @@ pub mod app;
 pub mod diff;
 pub mod error;
 pub mod estimate;
+#[cfg(all(test, mhost_repo))]
+mod harness_quick_tests;
 pub mod lints;
 pub mod nameserver;
 pub mod resolver;
