@@ -3,7 +3,8 @@
 # to a selection. A global input, a source path or an unknown path selects the full contract (just adlc-verify);
 # specs, .adlc and fuzz paths select nothing. CLI output tests, lit tests and examples select just lint; website
 # paths and paths a website test names select cargo test website_tests; a Markdown file selects the full contract
-# when a Rust file under src or tests names it or its parent directory, or any other tracked file names it, else none.
+# when a Rust file under src or tests, tracked or untracked, names it or its parent directory, or any
+# other tracked file names it, else none.
 # Usage: scripts/harness-quick.sh [--plan] <base>
 # --plan prints one "<path> -> <target>" line per delta path, then "selected: <selection>", and runs no check.
 # Exit codes: 0 green, 1 refused (first stdout line "harness-quick: refused: <check>", the check's output follows),
@@ -38,13 +39,16 @@ git -c core.quotepath=off ls-files --others --exclude-standard -z > "$tmp/untrac
 [ -z "$(cat "$tmp/tracked" "$tmp/untracked" | tr -cd '\n' | tr '\n' x)" ] || could_not "a delta path holds a newline"
 cat "$tmp/tracked" "$tmp/untracked" | tr '\0' '\n' | LC_ALL=C sort -u > "$tmp/delta"
 
-# Succeeds when a tracked file matching a pathspec holds the fixed string; fails with status 1 when none does and
-# ends the calling subshell with status 2 on a git error. Prints nothing.
+# Succeeds when a tracked file matching a pathspec holds the fixed string, or with a leading --untracked when a
+# tracked or an untracked, not ignored file does; fails with status 1 when none does and ends the calling subshell
+# with status 2 on a git error. Prints nothing.
 named() {
+  scope=
+  if [ "$1" = --untracked ]; then scope=--untracked; shift; fi
   pattern=$1
   shift
   rc=0
-  git grep -q -I -F -e "$pattern" -- "$@" || rc=$?
+  git grep -q -I -F ${scope:+"$scope"} -e "$pattern" -- "$@" || rc=$?
   case $rc in
     0) return 0 ;;
     1) return 1 ;;
@@ -52,12 +56,13 @@ named() {
   esac
 }
 
-# Prints the target of a Markdown file: full when a Rust file under src or tests names it or its parent directory,
-# or any other tracked file outside specs and .adlc names it; none otherwise. A root file skips the parent test.
+# Prints the target of a Markdown file: full when a tracked or untracked Rust file under src or tests names it or its
+# parent directory, or any other tracked file outside specs and .adlc names it; none otherwise. Only the Rust files
+# see untracked content. A root file skips the parent test.
 markdown_target() {
   p=$1
-  if named "$p" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
-  if [ "${p#*/}" != "$p" ] && named "${p%/*}" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
+  if named --untracked "$p" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
+  if [ "${p#*/}" != "$p" ] && named --untracked "${p%/*}" 'src/*.rs' 'tests/*.rs'; then echo full; return 0; fi
   if named "$p" . ':(exclude)specs' ':(exclude).adlc' ":(exclude,literal)$p"; then echo full; return 0; fi
   echo none
 }
