@@ -2,8 +2,8 @@
 # Runs the checks a change needs instead of the whole contract: maps the delta from <base> to the working tree
 # to a selection. A global input, a source path or an unknown path selects the full contract (just adlc-verify);
 # specs, .adlc and fuzz paths select nothing. CLI output tests, lit tests and examples select just lint; website
-# paths and paths a website test names select cargo test website_tests; a Markdown file selects the full contract
-# when a Rust file under src or tests, tracked or untracked, names it or its parent directory, or any
+# paths and paths a website test names, tracked or untracked, select cargo test website_tests; a Markdown file selects
+# the full contract when a Rust file under src or tests, tracked or untracked, names it or its parent directory, or any
 # other tracked file names it, else none.
 # Usage: scripts/harness-quick.sh [--plan] <base>
 # --plan prints one "<path> -> <target>" line per delta path, then "selected: <selection>", and runs no check.
@@ -70,7 +70,7 @@ markdown_target() {
 # Prints the target of one path: the first matching rule wins. Global inputs and src select full; specs, .adlc and
 # fuzz select none; CLI output tests, lit tests and examples select lint; website selects website_tests; a Markdown
 # file goes through markdown_target; any other path selects website_tests when a file under src/website_tests names
-# it and full otherwise.
+# it, tracked or untracked, and full otherwise.
 classify() {
   case $1 in
     justfile | Cargo.toml | Cargo.lock | build.rs | rust-toolchain.toml | .rustfmt.toml | deny.toml | adlc.toml | harness.toml \
@@ -81,7 +81,7 @@ classify() {
     fuzz/*) echo none ;;
     website/*) echo website_tests ;;
     *.md) markdown_target "$1" ;;
-    *) if named "$1" src/website_tests; then echo website_tests; else echo full; fi ;;
+    *) if named --untracked "$1" src/website_tests; then echo website_tests; else echo full; fi ;;
   esac
 }
 
