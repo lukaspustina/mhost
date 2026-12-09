@@ -1,7 +1,8 @@
 # Spec: harness-quick recipe for mhost
 
-Status: Ready for Implementation
+Status: Done
 Created: 2026-12-08
+Finished: 2026-12-09
 
 ## Goal
 

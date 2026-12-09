@@ -130,3 +130,7 @@ scripts/harness-quick.sh 'no such $(touch pwned)'
 harness-quick: could not check: base no such $(touch pwned) does not resolve
 exit=2; no pwned file created
 ```
+
+### Checks to build
+
+- A justfile recipe line interpolating a parameter bare (`{{name}}` instead of `{{quote(name)}}`) into a shell command: a test in `src/website_tests/repo.rs` that scans `justfile` recipe bodies for unquoted parameter interpolation (reader.p1.2.md, justfile:148, requirement 17).
