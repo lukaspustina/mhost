@@ -1,0 +1,34 @@
+## Phase 1 — Recipe, delta and full-or-nothing selection
+
+## Groups
+G1: C27 · G2: C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22, C23, C24, C25, C26
+
+## Plan
+### G1
+Production file: `justfile` only. Tests: `cargo test --lib --all-features harness_quick_tests::c27`, plus `cargo test --lib --all-features website_tests::repo` (repo.rs:64-93 pins the same gate lines).
+
+1. justfile — change — insert, without editing any existing line, a comment line and the two-line recipe `harness-quick base:` / `    scripts/harness-quick.sh {{base}}` (four-space indent, body directly under the header, as c01 and c27 read it) into the contract section after `lint: clippy fmt-check` and before the `# --- tests` divider — hangs on the `adlc-verify` and `lint` recipes, justfile:32 and justfile:41.
+
+### G2
+Production file: `scripts/harness-quick.sh` only (new; `scripts/` does not exist yet). C1's justfile half is already met by G1, so G2 needs G1 first and does not touch the justfile again. Tests: `cargo test --lib --all-features harness_quick_tests::cNN` for each of c01–c26, then all of them with `cargo test --lib --all-features harness_quick_tests`. Run cargo outside the sandbox if it blocks temp-dir git repos.
+
+1. scripts/harness-quick.sh — create — file mode 0755 and tracked as 100755. First line `#!/usr/bin/env bash` (C13), `set -eu`, `unset CDPATH`, a header comment on usage and exit codes. Keep it to bash 3.2 (the macOS bash): no associative arrays, no `mapfile`, no `"${arr[@]}"` on an empty array under `set -u`. The text must not contain `grep -P`, `sed -r`, `readlink -f`, `--null-data` or `xargs -r`, comments included, because c13 greps the raw file. Add `could_not()`, which prints `harness-quick: could not check: <what>` on stdout and exits 2 — hangs on nothing in mhost; adapted from site-radiant scripts/harness-quick.sh:14-20.
+2. scripts/harness-quick.sh — create — argument parsing. `$# == 1` gives `base=$1`. `$# == 2` with `$1 == --plan` gives plan mode. Every other shape is `could_not "usage: ..."`, and this check runs before any git call: no argument (C26, C11), `<base> --plan` (C25), `--plan <base> extra` and `--bogus <base>` (C12) — hangs on nothing in mhost; adapted from reference :22-27.
+3. scripts/harness-quick.sh — create — `top=$(git rev-parse --show-toplevel)`, then `cd "$top"`, each with `|| could_not`. This makes checks run from the root whatever the cwd (C1 half 2, C24), and a broken git exits 2 here (C11). Then `git rev-parse --verify --quiet --end-of-options "$base^{commit}"` or `could_not "base <base> does not resolve"` (C21, C11) — hangs on nothing in mhost; adapted from reference :29-31.
+4. scripts/harness-quick.sh — create — `mktemp -d` under `${TMPDIR:-/tmp}` with an `rm -rf` trap. Build the delta from `git -c core.quotepath=off diff --no-renames --name-only -z --end-of-options "$base" --` and `git -c core.quotepath=off ls-files --others --exclude-standard -z`, each with `|| could_not`, then `cat … | tr '\0' '\n' | LC_ALL=C sort -u`. `<base>` is compared directly, never `<base>...HEAD`. This covers C2, C18, C19 (both rename sides), C20 (deletion) and C22 (empty delta) — hangs on nothing in mhost; adapted from reference :33-40, with `-c core.quotepath=off` added.
+5. scripts/harness-quick.sh — create — `classify()`, a single `case` in requirement order with its first match winning. It prints one of `full` or `none`, and Phase 2 adds `lint` and `website_tests`.
+   - Rule 3 (globals, root-anchored patterns only, so `fuzz/Cargo.toml` and `specs/deny.toml` fall through): `justfile | Cargo.toml | Cargo.lock | build.rs | rust-toolchain.toml | .rustfmt.toml | deny.toml | adlc.toml | harness.toml | .cargo/* | scripts/* | hooks/* | .github/workflows/* | .gitea/workflows/*` → full (C3, C16, C20).
+   - Rule 4: `src/*` → full (C4).
+   - Rule 5: `specs/* | .adlc/*` → none (C5, C14, C15).
+   - Rule 6: left as a marked slot for Phase 2 (`tests/cli_output_tests.rs | tests/lit/* | examples/*` → lint). Until then those paths fall to rule 10.
+   - Rule 7: `fuzz/*` → none (C6, C23).
+   - Rules 8 and 9: Phase 2 slots (website_tests and the Markdown reader scan). Phase 2 needs a step after the `case` because those rules grep, so the arm for rule 10 must stay last.
+   - Rule 10: `*` → full (C7, C18).
+
+   Hangs on nothing in mhost; replaces reference :61-74 (its classes `library`, `test`, `helper` and `read` are dropped).
+6. scripts/harness-quick.sh — create — selection loop over the delta. For each path, append `<path> -> <target>` to `$tmp/plan` and record the target in flags (`full=1`; Phase 2 adds `lint=1` and `website=1`). Do not `break` on the first full, unlike reference :105-117, because `--plan` must list every path (C7, C8, C12). Then build `selected` from the flags: `full` alone if set; otherwise the narrow targets space-separated in run order (`lint`, then `website_tests`), which in Phase 1 is always empty; otherwise `none` (C8, C12) — hangs on `classify` (step 5).
+7. scripts/harness-quick.sh — create — `--plan` branch: `cat "$tmp/plan"`, then `echo "selected: $selected"`, then `exit 0`. It runs no check and never invokes `just` (C12, C13, C22: an empty delta prints only `selected: none`) — hangs on step 6; replaces reference :174-183.
+8. scripts/harness-quick.sh — create — when `selected` is `none`: `echo "harness-quick: nothing selected"`, `exit 0`, and run neither cargo nor just (C9, C5, C6, C14, C15, C22) — hangs on step 6; replaces reference :185-188.
+9. scripts/harness-quick.sh — create — buffered `check <label> <cmd…>`. It runs the command with `> "$tmp/out" 2>&1`. On success it appends the output to `$tmp/log`. On any non-zero exit it prints `harness-quick: refused: <label>` as the first stdout line, then the merged output, and exits 1. For full it calls `check adlc-verify just adlc-verify`, then `cat "$tmp/log"` and exits 0; full runs alone and once (C8, C10, C16, C17, C24 with stub exit 2 → 1). The label must be exactly `adlc-verify`, not the reference's `full contract (<path>)`. If `just` is missing, `could_not`. Phase 2 extends it with `check lint just lint` and then `check website_tests cargo test --lib --all-features website_tests`, in that order — hangs on step 6; adapted from reference :190-212.
+
+Test defect to route back before G2 can go green: c01 (half 2, `script_in("deep/sub", &["HEAD"])`) and c10 (`script(&["main"])` on both fixtures) run on an empty delta. Fixture::new commits everything, so there is no change. Both tests expect the stub `adlc-verify` to run. R12, c09 and c22 require an empty delta to print `nothing selected` and run no stub, and c22 uses the identical fixture and base. No script satisfies both. The fix is in the tests: write a `src/` change (for example `fixture.write("src/lib.rs", …)`) before those runs. The script must not special-case it.

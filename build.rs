@@ -30,6 +30,18 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(mhost_repo)");
     if fs::metadata("justfile").is_ok() {
         println!("cargo::rustc-cfg=mhost_repo");
+        println!("cargo::rerun-if-changed=justfile");
+    }
+
+    // The harness-quick tests run the `just` recipes, so they compile only where `just` is on PATH.
+    println!("cargo::rustc-check-cfg=cfg(mhost_just)");
+    println!("cargo::rerun-if-env-changed=PATH");
+    // Cargo's default rerun rule is off once a rerun directive is printed; this is the one file included above.
+    println!("cargo::rerun-if-changed=src/app/mhost/cli_parser.rs");
+    if let Some(path) = env::var_os("PATH") {
+        if env::split_paths(&path).any(|dir| dir.join("just").is_file()) {
+            println!("cargo::rustc-cfg=mhost_just");
+        }
     }
 
     // Create Shell completions

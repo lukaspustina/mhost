@@ -143,6 +143,10 @@ site-serve:
 fuzz fuzz_time="600":
     make -C fuzz fuzz -e FUZZ_TIME={{fuzz_time}}
 
+# Quick harness checks against the given base revision.
+harness-quick base:
+    scripts/harness-quick.sh {{quote(base)}}
+
 # Debian package.
 deb:
     {{cargo}} deb

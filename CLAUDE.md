@@ -49,6 +49,10 @@ design, error layers, common API patterns, network-test history and the release 
 
 - `just adlc-verify` is the gate (fmt-check, clippy, offline lib + doc tests); `[exceptions] no-ci`
   makes the local hooks the gate. `just --list` for the rest.
+- `just harness-quick <base>` runs only what the delta can break; `scripts/harness-quick.sh --plan
+  <base>` prints the per-path selection without running checks.
+- `src/harness_quick_tests` compile only under `cfg(mhost_just)`, set when `build.rs` last ran with
+  `just` on PATH; after installing `just`, `touch build.rs` or they silently skip.
 - `cargo test --lib` is not network-free: `just test-offline` skips the seven network tests.
   `just test` adds lit CLI tests querying `8.8.8.8`; they may fail on DNS timeouts.
 - Fake-nameserver tests (`src/resolver/tcp_fallback_tests/fake_ns.rs`) bind loopback UDP/TCP
